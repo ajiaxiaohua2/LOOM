@@ -1,0 +1,25 @@
+training.set: ./dataset/yelp/train.txt
+test.set:    ./dataset/yelp/test.txt
+
+model:
+  name: PTSR
+  type: sequential
+
+item.ranking.topN: [10, 20]
+
+embedding.size: 64
+max.epoch:      300
+
+batch.size:     256
+learning.rate:  0.001
+reg.lambda:     0.0001
+
+max.len:        50
+
+PTSR:
+  # 多级滑窗模式抽取层级，例如 [1,2,3] 表示同时提取长度1/2/3的模式
+  levels:       [1, 2, 3]
+  # 模式分数中加权的序列感知偏置强度
+  lambda_bias:  0.4
+
+output: ./results/

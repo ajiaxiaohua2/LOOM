@@ -1,0 +1,34 @@
+# config.yaml
+training.set: ./dataset/amazon-office/train_1.txt
+
+test.set: ./dataset/amazon-office/test_1.txt
+
+model:
+  name: SelfGNN
+  type: sequential
+
+item.ranking.topN: [10,20]
+
+embedding.size: 64
+max.epoch: 50
+
+batch.size: 256
+learning.rate: 0.001
+reg.lambda: 0.01
+
+max.len: 50
+
+SelfGNN:
+  num_intervals:       10    # T，短期时间片数量
+  num_gnn_layers:      2     # L，GCN层数
+  gru_hidden_dim:      64    # d_gru，区间级GRU隐藏维度
+  num_ssl_hidden:      32    # d_sal，SSL网络隐藏维度
+  num_transformer_layers: 2   # 实例级Transformer层数
+  num_heads:           4     # 注意力头数
+  dropout:             0.5   # 边/层dropout率
+  ssl.lambda:          1e-6  # SSL损失权重
+
+training:
+  ssl_pairs: 1024
+
+output: ./checkpoints/

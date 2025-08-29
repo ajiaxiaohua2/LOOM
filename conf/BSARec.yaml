@@ -1,0 +1,36 @@
+# conf/BSARec.yaml
+
+# —— 数据集路径 ——  
+training.set: ./dataset/yelp/train.txt
+test.set:     ./dataset/yelp/test.txt
+
+# —— 模型设置 ——  
+model:  
+  name: BSARec  
+  type: sequential
+
+  embedding_size: 64
+  max_len: 50
+
+  # BSARec 专属超参，一定要在 model: 下
+  BSARec:
+    hidden_size: 64    # d_model
+    n_heads:     4     # attention heads
+    n_layers:    2     # 层数 L
+    alpha:       0.3   # α 融合系数
+    freq_cut:    5     # 低频截断点 c
+    drop_rate: 0.2
+
+# —— Top-N 评估 ——
+item.ranking.topN: [10,20]
+
+embedding.size: 64
+max.epoch: 150
+batch.size: 64
+learning.rate: 0.001
+reg.lambda: 0.0001
+
+max.len: 50
+
+# —— 输出目录 ——
+output: ./results/  
