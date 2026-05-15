@@ -25,21 +25,13 @@ def compute_item_freq(data):
     return weights / weights.sum()
 
 def get_sinusoid_encoding_table(n_position: int, d_hid: int) -> torch.FloatTensor:
-    """
-    生成长度为 n_position，隐藏维度为 d_hid 的正余弦位置编码表，
-    参考 “Attention Is All You Need” 中的实现，并在最后除以 4.0。
-    返回形状 [n_position, d_hid] 的 torch.FloatTensor。
-    """
     def get_angle(pos: int, i_hid: int) -> float:
         return pos / (10000 ** (2 * (i_hid // 2) / d_hid))
 
-    # 先生成 [n_position x d_hid] 的角度矩阵
     table = np.array([[get_angle(p, i) for i in range(d_hid)]
                       for p in range(n_position)], dtype=np.float32)
-    # 偶数列用 sin，奇数列用 cos
     table[:, 0::2] = np.sin(table[:, 0::2])
     table[:, 1::2] = np.cos(table[:, 1::2])
-    # 论文里在 Sin/Cos 之后再除以 4.0
     table = table / 4.0
 
     return torch.from_numpy(table)
@@ -48,27 +40,16 @@ def get_sinusoid_encoding_table(n_position: int, d_hid: int) -> torch.FloatTenso
 def negSamp_fre(temLabel: dict, sampSize: int,
                 neg_frequency: np.ndarray,
                 pos_los: int) -> List[int]:
-    """
-    temLabel: 当前正样本集合的字典（key=item_id）
-    sampSize: 需要采样的负样本数量
-    neg_frequency: 长度为 item_num+1 的频率权重数组
-    pos_los: 本位置的正样本 item_id，用于避免采到自己
-    返回一个长度为 sampSize 的负样本列表
-    """
-    # 所有 item 的下标池
     pool = np.arange(len(neg_frequency))
-    # 频率权重归一化
     p = neg_frequency / neg_frequency.sum()
     negs = []
     while len(negs) < sampSize:
-        # 多项式分布采样
         cand = np.random.choice(pool, p=p)
         if cand != pos_los and cand not in temLabel:
             negs.append(int(cand))
     return negs
 
 
-# ------------------- 本地训练 batch 生成器 -------------------
 def next_batch_sequence(data, batch_size, max_len=50, neg_weights=None):
     training_data = data.original_seq[:]
     random.shuffle(training_data)
@@ -93,7 +74,6 @@ def next_batch_sequence(data, batch_size, max_len=50, neg_weights=None):
             if length > 1:
                 y[i, :length-1] = items[start+1:start+length]
 
-            # 反频率负采样（或 uniform）
             if neg_weights is not None:
                 temLabel = {it:1 for it in items[start:start+length]}
                 negs = negSamp_fre(temLabel, length, neg_weights, pos_los=None)

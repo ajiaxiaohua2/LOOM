@@ -393,10 +393,8 @@ class GSAU(SequentialRecommender):
         print('Evaluating the model...')
         rec_list = self.test()
 
-        # 用配置中的多个 Top-N 进行评价
         measure = ranking_evaluation(self.data.test_set, rec_list, self.topN)
 
-        # 解析出各项指标，只拆分带冒号的行
         performance = {}
         for m in measure:
             line = m.strip()
@@ -406,10 +404,8 @@ class GSAU(SequentialRecommender):
             try:
                 performance[key] = float(val)
             except ValueError:
-                # 如果 val 里还带有其他字符，比如 trailing '\n'，再做一次清洗
                 performance[key] = float(val.strip())
 
-        # 更新最优并保存
         if self.bestPerformance:
             count = sum(
                 1 if self.bestPerformance[1][k] > performance[k] else -1
@@ -422,7 +418,6 @@ class GSAU(SequentialRecommender):
             self.bestPerformance = [epoch + 1, performance]
             self.save()
 
-        # 打印实时和历史最优
         print('-' * 80)
         print(f'Real-Time Ranking Performance (Top-{self.max_N} Item Recommendation)')
         measure_str = ', '.join(f'{k}: {v}' for k, v in performance.items())

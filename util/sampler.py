@@ -133,20 +133,9 @@ def next_batch_sequence_for_test(data, batch_size,max_len=50):
         yield seq, pos, np.array(seq_len,int)
 
 def negSamp(temLabel, sampSize, user, items, item_num, item_freq_list):
-    """
-    按照源版逻辑对单个用户序列做负采样。
-    temLabel: training data 的稀疏行，或直接用 items 列表判断
-    sampSize: 本次采样长度
-    user:     内部 uid
-    items:    该用户的正例序列（内部 id 列表）
-    item_num: item_num+1
-    item_freq_list: 预先算好的 1/(freq+1) 分布向量
-    """
-    # 这里以最接近原版的逻辑写：
     pool = np.arange(item_num)
     pw   = item_freq_list
     neg = np.random.choice(pool, sampSize, replace=True, p=pw)
-    # 避免抽到已在序列里的
     bad = np.isin(neg, items)
     while bad.any():
         neg[bad] = np.random.choice(pool, bad.sum(), replace=True, p=pw)

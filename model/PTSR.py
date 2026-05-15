@@ -111,33 +111,28 @@
 #
 #     def train(self):
 #         device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-#         # 1) 把模型搬到设备
 #         self.w_mlp = self.w_mlp.to(device)
 #         for mlp in self.bias_mlps.values():
 #             mlp.to(device)
 #         self.raw_alpha = nn.Parameter(self.raw_alpha.detach().to(device), requires_grad=True)
 #         self.raw_beta = nn.Parameter(self.raw_beta.detach().to(device), requires_grad=True)
 #
-#         # 2) 优化器
 #         params = [self.raw_alpha, self.raw_beta] + list(self.w_mlp.parameters())
 #         for mlp in self.bias_mlps.values():
 #             params += list(mlp.parameters())
 #         optimizer = torch.optim.Adam(params, lr=self.lRate)
 #
-#         # 3) 训练循环
 #         for epoch in range(self.maxEpoch):
 #             print(f"Epoch {epoch + 1}/{self.maxEpoch}")
 #             for batch_idx, (seq_np, y_np, neg_np, seq_len) in enumerate(
 #                     next_batch_sequence(self.data, self.batch_size, self.max_len), 1
 #             ):
-#                 # --- 准备张量 ---
 #                 seq = torch.LongTensor(seq_np).to(device)
 #                 tgt = torch.LongTensor(y_np).to(device)
 #                 neg = torch.LongTensor(neg_np).to(device)
 #                 sl = torch.LongTensor(seq_len).to(device)
 #                 B = seq.size(0)
 #
-#                 # --- 模式提取（不变） ---
 #                 alpha = self._alpha()
 #                 beta = self._beta()
 #                 pat_alpha, pat_beta = [], []
@@ -153,7 +148,6 @@
 #                 pat_alpha = torch.stack(pat_alpha, dim=1)
 #                 pat_beta = torch.stack(pat_beta, dim=1)
 #
-#                 # --- 取最后一步正负样本 & 计算 KL ---
 #                 tgt_idx = tgt[torch.arange(B), sl - 1]
 #                 neg_idx = neg[torch.arange(B), sl - 1]
 #                 tgt_a = alpha[tgt_idx];
@@ -163,7 +157,6 @@
 #                 kl_pos = self._kl_dist(pat_alpha, pat_beta, tgt_a, tgt_b)  # [B, P]
 #                 kl_neg = self._kl_dist(pat_alpha, pat_beta, neg_a, neg_b)
 #
-#                 # --- 计算 score ---
 #                 w_pos = F.softmax(-kl_pos, dim=1)
 #                 w_neg = F.softmax(-kl_neg, dim=1)
 #                 seq_e = (alpha[seq] / (alpha[seq] + beta[seq] + 1e-8)).mean(-1)
@@ -174,11 +167,9 @@
 #                 score_pos = ((w_pos + self.lambda_bias * bias) * (self.gamma - kl_pos)).sum(dim=1)
 #                 score_neg = ((w_neg + self.lambda_bias * bias) * (self.gamma - kl_neg)).sum(dim=1)
 #
-#                 # --- margin‐hinge loss（确保是标量） ---
 #                 hinge = F.relu(score_neg - score_pos + self.gamma)  # [B]
 #                 loss = hinge.mean()  # ← scalar
 #
-#                 # --- L2 正则（手动确保标量） ---
 #                 l2 = (self.raw_alpha.pow(2).sum() + self.raw_beta.pow(2).sum())
 #                 loss = loss + float(self.config['reg.lambda']) * l2
 #
@@ -189,27 +180,18 @@
 #                 if batch_idx % 50 == 0:
 #                     print(f"  Batch {batch_idx} Loss: {loss.item():.4f}")
 #
-#             # 4) 每个 epoch 末尾评估
 #             self.fast_evaluation(epoch)
 #
-#     # 在 PTSR 类中，替换原有 predict 方法
 #     def predict(self, seq, pos, seq_len):
-#         """
-#         KL‐based scoring with autocast + torch.compile fusion.
-#         输入：seq, pos, seq_len 来自 next_batch_sequence_for_test。
-#         """
-#
 #         with torch.no_grad(), torch.cuda.amp.autocast():
 #             device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 #
-#             # 1) 嵌入 & 序列搬到设备
 #             alpha = self._alpha().to(device)  # [N, d]
 #             beta = self._beta().to(device)  # [N, d]
 #             seq_t = torch.LongTensor(seq).to(device)  # [B, max_len]
 #             sl = torch.LongTensor(seq_len).to(device)
 #             B = seq_t.size(0)
 #
-#             # 2) 向量化多级滑窗模式提取
 #             patterns_alpha = []
 #             patterns_beta = []
 #             for l in self.levels:
@@ -223,14 +205,12 @@
 #             pat_alpha = torch.cat(patterns_alpha, dim=1)  # [B, P, d]
 #             pat_beta = torch.cat(patterns_beta, dim=1)  # [B, P, d]
 #
-#             # 3) 序列感知偏置
 #             seq_e = (alpha[seq_t] / (alpha[seq_t] + beta[seq_t] + 1e-8)).mean(dim=-1)  # [B]
 #             bias = torch.cat([
 #                 F.softmax(self.bias_mlps[f"lvl{l}"](seq_e), dim=1)
 #                 for l in self.levels
 #             ], dim=1)  # [B, P]
 #
-#             # 4) 分块计算 KL 并聚合打分
 #             N = alpha.size(0)
 #             scores = torch.zeros(B, N, device=device)
 #             chunk = 512
